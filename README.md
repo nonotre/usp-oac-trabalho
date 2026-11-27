@@ -6,7 +6,7 @@ Você é o prefeito: leve a cidade a **100 mil habitantes antes que seu mandato 
 
 ![Título](prints/titulo.png) ![Começo](prints/comeco.png)
 
-**Vídeo:** [`video/cidade-icmc-gameplay.mp4`](video/cidade-icmc-gameplay.mp4) (partida completa no simulador, 4 min 43 s)
+**Vídeo:** [`video/cidade-icmc-narrado.mp4`](video/cidade-icmc-narrado.mp4) (partida completa no simulador, com narração, 2 min 49 s)
 
 **Grupo:**
 
