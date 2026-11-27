@@ -8,7 +8,11 @@ Você é o prefeito: leve a cidade a **100 mil habitantes antes que seu mandato 
 
 **Vídeo:** _link do YouTube/Drive aqui_
 
-**Grupo:** _nomes e números USP aqui_
+**Grupo:**
+
+- João Pedro Oliveira · 17930847
+- João Victor Pinheiro Lacerda · 15512277
+- Lorenzo Vittorio Rudnik Spelta · 17906700
 
 ## Como jogar
 
