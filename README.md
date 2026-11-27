@@ -110,6 +110,6 @@ No Windows, compile com o gcc do MinGW (o código tem `#ifdef _WIN32` com `conio
 1. Jogo em Assembly: `jogo.asm`.
 2. Jogo rodando no simulador do processador: ver as seções de Windows e Linux.
 3. Processador no Simple Simulator: `simple_simulator/simple_simulator.c`.
-4. README, `jogo.asm` comentado, `charmap.mif` alterado, código C completo e link do vídeo (falta gravar).
+4. README, `jogo.asm` comentado, `charmap.mif` alterado, código C completo e vídeo narrado (`video/cidade-icmc-narrado.mp4`).
 
 Apresentação presencial nas últimas semanas do semestre, para todos do grupo; inscrição na planilha do professor com título, nomes e link do repositório.
