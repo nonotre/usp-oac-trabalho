@@ -548,63 +548,63 @@ fim3 : string "APERTE ENTER PARA JOGAR DE NOVO"
 ; ============================================================================
 main:
     loadn r0, #32764            ; pilha do zero (o R reinicia daqui)
-    mov sp, r0
-    call TelaInicio
-    call NovoJogo
-    call DesenhaTudo
+    mov sp, r0                  ; aponta a pilha
+    call TelaInicio             ; mostra a tela de titulo
+    call NovoJogo               ; zera o estado do jogo
+    call DesenhaTudo            ; monta a tela do jogo
 
 Laco:
     inchar r0                   ; 255 = nenhuma tecla
-    loadn r1, #255
+    loadn r1, #255              ; codigo de nenhuma tecla
     cmp r0, r1
-    jeq Laco_semTecla
-    call TrataTecla
+    jeq Laco_semTecla           ; sem tecla, pula o tratamento
+    call TrataTecla             ; executa o comando da tecla
 Laco_semTecla:
-    call Espera
-    call Pisca
-    call AnimaSeta
-    load r0, voltas
+    call Espera                 ; atraso da volta
+    call Pisca                  ; cursor piscando
+    call AnimaSeta              ; seta apagada volta depois
+    load r0, voltas             ; conta mais uma volta
     inc r0
     store voltas, r0
-    load r1, voltasPorSub
+    load r1, voltasPorSub       ; voltas por segundo
     load r2, acelerado          ; acelerado: 1 s vira 1/4 de s
-    loadn r3, #0
+    loadn r3, #0                ; compara com zero
     cmp r2, r3
     jeq Laco_conta
-    shiftr0 r1, #2
+    shiftr0 r1, #2              ; acelerado: divide o limite por 4
 Laco_conta:
-    cmp r0, r1
+    cmp r0, r1                  ; ainda nao completou 1 s
     jle Laco_fim
-    loadn r0, #0
+    loadn r0, #0                ; reinicia a contagem de voltas
     store voltas, r0
-    call Subtick
+    call Subtick                ; avanca 1 s de jogo
 Laco_fim:
-    load r0, resultado
+    load r0, resultado          ; le se o jogo acabou
     loadn r1, #0
     cmp r0, r1
-    jeq Laco
-    loadn r1, #1
+    jeq Laco                    ; jogo em andamento, volta ao laco
+    loadn r1, #1                ; 1 = vitoria
     cmp r0, r1
-    jne Laco_perdeu
-    call PiscaVitoria
-    loadn r0, #somVitoria
+    jne Laco_perdeu             ; nao e vitoria, foi derrota
+    call PiscaVitoria           ; pisca a populacao
+    loadn r0, #somVitoria       ; toca melodia de vitoria
     call Som
-    jmp Laco_telaFim
+    jmp Laco_telaFim            ; pula a derrota
 Laco_perdeu:
-    loadn r0, #somDerrota
+    loadn r0, #somDerrota       ; toca melodia de derrota
     call Som
 Laco_telaFim:
-    call TelaFim
-    jmp main
+    call TelaFim                ; mostra a tela final
+    jmp main                    ; recomeca do titulo
 
 ; ----------------------------------------------------------------------------
 ;  Espera: atraso curto em cada volta do laco principal
 ; ----------------------------------------------------------------------------
 Espera:
-    push r0
-    load r0, esperaN
+    push r0                     ; salva registradores
+    load r0, esperaN            ; carrega o tamanho do atraso
 Espera_loop:
-    dec r0
+    dec r0                      ; conta ate zero
     jnz Espera_loop
     pop r0
     rts
@@ -613,25 +613,25 @@ Espera_loop:
 ;  Som: r0 = melodia (trincas frequencia, duracao, onda; termina em 0)
 ; ----------------------------------------------------------------------------
 Som:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
     push r4
-    loadn r4, #0
+    loadn r4, #0                ; zero marca o fim da melodia
 Som_loop:
     loadi r1, r0                ; frequencia
     cmp r1, r4
-    jeq Som_fim
-    inc r0
+    jeq Som_fim                 ; fim da melodia
+    inc r0                      ; proxima palavra
     loadi r2, r0                ; duracao
     inc r0
     loadi r3, r0                ; onda
     inc r0
-    sound r1, r2, r3
+    sound r1, r2, r3            ; toca a nota
     jmp Som_loop
 Som_fim:
-    pop r4
+    pop r4                      ; restaura registradores
     pop r3
     pop r2
     pop r1
@@ -640,9 +640,9 @@ Som_fim:
 
 ; EsperaVoltas: r0 = voltas de Espera (16100 = 1 s)
 EsperaVoltas:
-    push r0
+    push r0                     ; salva registradores
 EsperaVoltas_loop:
-    call Espera
+    call Espera                 ; espera uma volta
     dec r0
     jnz EsperaVoltas_loop
     pop r0
@@ -650,26 +650,26 @@ EsperaVoltas_loop:
 
 ; PiscaVitoria: a populacao pisca em amarelo por ~2 s antes da tela final
 PiscaVitoria:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
     loadn r2, #4                ; 4 piscadas de 0,5 s
 PiscaVitoria_loop:
-    load r0, popul
-    loadn r1, #54
+    load r0, popul              ; le a populacao
+    loadn r1, #54               ; coluna 54 da linha do painel
     loadn r3, #3840             ; apagada (preto)
-    call ImprimeNum0
+    call ImprimeNum0            ; apaga o numero
     loadn r0, #4025             ; 0,25 s
     call EsperaVoltas
-    load r0, popul
+    load r0, popul              ; le a populacao
     loadn r3, #2816             ; acesa (amarelo)
-    call ImprimeNum0
+    call ImprimeNum0            ; reescreve o numero em amarelo
     loadn r0, #4025
     call EsperaVoltas
-    dec r2
+    dec r2                      ; proxima piscada
     jnz PiscaVitoria_loop
-    pop r3
+    pop r3                      ; restaura registradores
     pop r2
     pop r1
     pop r0
@@ -679,18 +679,18 @@ PiscaVitoria_loop:
 ;  AnimaSeta: conta o tempo da seta apagada e, no fim, desenha as duas setas
 ; ----------------------------------------------------------------------------
 AnimaSeta:
-    push r0
+    push r0                     ; salva registradores
     push r1
-    load r0, setaVoltas
+    load r0, setaVoltas         ; le o contador da seta
     loadn r1, #0
-    cmp r0, r1
-    jeq AnimaSeta_fim
-    dec r0
+    cmp r0, r1                  ; compara com zero
+    jeq AnimaSeta_fim           ; contador parado, nada a fazer
+    dec r0                      ; desconta uma volta
     store setaVoltas, r0
-    jnz AnimaSeta_fim
-    call DesenhaSetas
+    jnz AnimaSeta_fim           ; ainda esta apagada
+    call DesenhaSetas           ; tempo acabou, redesenha as setas
 AnimaSeta_fim:
-    pop r1
+    pop r1                      ; restaura registradores
     pop r0
     rts
 
@@ -698,23 +698,23 @@ AnimaSeta_fim:
 ;  Pisca: a cada voltasPisca voltas troca o cursor entre contorno e bloco
 ; ----------------------------------------------------------------------------
 Pisca:
-    push r0
+    push r0                     ; salva registradores
     push r1
-    load r0, piscaVoltas
+    load r0, piscaVoltas        ; le o contador do pisca
     inc r0
-    load r1, voltasPisca
+    load r1, voltasPisca        ; le o limite de voltas
     cmp r0, r1
-    jne Pisca_fim
-    load r0, cursorAceso
+    jne Pisca_fim               ; ainda nao e hora de trocar
+    load r0, cursorAceso        ; le o estado do cursor
     loadn r1, #1
-    xor r0, r0, r1
+    xor r0, r0, r1              ; inverte aceso e apagado
     store cursorAceso, r0
-    load r0, sel
-    call DesenhaBloco
-    loadn r0, #0
+    load r0, sel                ; bloco selecionado
+    call DesenhaBloco           ; redesenha para mostrar a troca
+    loadn r0, #0                ; zera o contador
 Pisca_fim:
-    store piscaVoltas, r0
-    pop r1
+    store piscaVoltas, r0       ; guarda o contador
+    pop r1                      ; restaura registradores
     pop r0
     rts
 
@@ -722,18 +722,18 @@ Pisca_fim:
 ;  Subtick: conta 1 s; a cada 10 subticks (1 dia) faz uma atualizacao
 ; ----------------------------------------------------------------------------
 Subtick:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
-    load r0, subtick
+    load r0, subtick            ; le o contador de segundos
     inc r0
     store subtick, r0
-    loadn r1, #10
+    loadn r1, #10               ; 10 segundos formam um dia
     cmp r0, r1
-    jne Subtick_fim
-    call Tick
+    jne Subtick_fim             ; o dia ainda nao acabou
+    call Tick                   ; atualiza a cidade
 Subtick_fim:
-    pop r2
+    pop r2                      ; restaura registradores
     pop r1
     pop r0
     rts
@@ -742,31 +742,31 @@ Subtick_fim:
 ;  NovoJogo: zera o mapa, sorteia o terreno e poe os valores de partida
 ; ----------------------------------------------------------------------------
 NovoJogo:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
-    loadn r0, #0
-    loadn r1, #260
-    loadn r3, #0
+    loadn r0, #0                ; comeca no bloco 0
+    loadn r1, #260              ; 260 blocos no mapa
+    loadn r3, #0                ; valor zero para preencher
 NovoJogo_zera:
-    loadn r2, #tipo
+    loadn r2, #tipo             ; endereco do tipo do bloco
     add r2, r2, r0
-    storei r2, r3
+    storei r2, r3               ; bloco vazio
     loadn r2, #nivel
-    add r2, r2, r0
+    add r2, r2, r0              ; endereco do nivel
     storei r2, r3
-    loadn r2, #luz
+    loadn r2, #luz              ; endereco da luz
     add r2, r2, r0
-    storei r2, r3
+    storei r2, r3               ; sem luz
     loadn r2, #terreno          ; tudo grama; GeraTerreno poe a terra
-    add r2, r2, r0
+    add r2, r2, r0              ; endereco do terreno
     storei r2, r3
     inc r0
-    cmp r0, r1
+    cmp r0, r1                  ; termina nos 260 blocos
     jne NovoJogo_zera
 
-    store popul, r3
+    store popul, r3             ; zera os contadores e valores
     store subtick, r3
     store voltas, r3
     store resultado, r3
@@ -775,20 +775,20 @@ NovoJogo_zera:
     store acelerado, r3
     store centavos, r3
     store apagaoAntes, r3
-    loadn r0, #1
+    loadn r0, #1                ; cursor comeca aceso
     store cursorAceso, r0
-    loadn r0, #1
+    loadn r0, #1                ; comeca no dia 1
     store dia, r0
-    loadn r0, #500
+    loadn r0, #500              ; dinheiro inicial
     store dinheiro, r0
     loadn r0, #129              ; selecao no meio do mapa
     store sel, r0
 
-    call GeraTerreno
+    call GeraTerreno            ; sorteia o terreno
     loadn r0, #1                ; a primeira usina sai de graca
     store usinaGratis, r0
 
-    pop r3
+    pop r3                      ; restaura registradores
     pop r2
     pop r1
     pop r0
@@ -796,16 +796,16 @@ NovoJogo_zera:
 
 ; PoeBloco: r0 = bloco, r1 = tipo; nivel vira 1
 PoeBloco:
-    push r2
+    push r2                     ; salva registradores
     push r3
-    loadn r2, #tipo
+    loadn r2, #tipo             ; endereco do tipo
     add r2, r2, r0
-    storei r2, r1
+    storei r2, r1               ; grava o tipo do bloco
     loadn r2, #nivel
-    add r2, r2, r0
+    add r2, r2, r0              ; endereco do nivel
     loadn r3, #1
-    storei r2, r3
-    pop r3
+    storei r2, r3               ; grava nivel 1
+    pop r3                      ; restaura registradores
     pop r2
     rts
 
@@ -813,39 +813,39 @@ PoeBloco:
 ;  DesenhaTudo: tela do jogo completa (painel fixo, mapa e valores)
 ; ----------------------------------------------------------------------------
 DesenhaTudo:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
-    call ApagaTela
-    loadn r2, #0
-    loadn r0, #40
+    call ApagaTela              ; limpa a tela
+    loadn r2, #0                ; cor branca do texto
+    loadn r0, #40               ; linha 1 do painel
     loadn r1, #txtHudA
-    call ImprimeStr
-    loadn r0, #120
+    call ImprimeStr             ; escreve a 1a linha do painel
+    loadn r0, #120              ; linha 3 do painel
     loadn r1, #txtHudB
-    call ImprimeStr
-    call DesenhaSetas
-    call Recalcula
-    call DesenhaMapa
-    call DesenhaHud
-    call DesenhaRoleta
-    pop r2
+    call ImprimeStr             ; escreve a 2a linha do painel
+    call DesenhaSetas           ; desenha as setas da roleta
+    call Recalcula              ; recalcula o estado da cidade
+    call DesenhaMapa            ; desenha os blocos
+    call DesenhaHud             ; desenha o painel de valores
+    call DesenhaRoleta          ; desenha a roleta de ferramentas
+    pop r2                      ; restaura registradores
     pop r1
     pop r0
     rts
 
 ; DesenhaMapa: redesenha os 260 blocos
 DesenhaMapa:
-    push r0
+    push r0                     ; salva registradores
     push r1
-    loadn r0, #0
+    loadn r0, #0                ; comeca no bloco 0
     loadn r1, #260
 DesenhaMapa_loop:
-    call DesenhaBloco
-    inc r0
+    call DesenhaBloco           ; desenha o bloco
+    inc r0                      ; proximo bloco
     cmp r0, r1
-    jne DesenhaMapa_loop
-    pop r1
+    jne DesenhaMapa_loop        ; ate o ultimo bloco
+    pop r1                      ; restaura registradores
     pop r0
     rts
 
@@ -855,7 +855,7 @@ DesenhaMapa_loop:
 ; ----------------------------------------------------------------------------
 DesenhaBloco:
     push r0
-    push r1
+    push r1                     ; salva registradores
     push r2
     push r3
     push r4
@@ -864,83 +864,83 @@ DesenhaBloco:
 
     ; r2 = posicao na tela do canto superior esquerdo
     ;    = 160 + (bloco / 20) * 80 + (bloco % 20) * 2   (mapa comeca na linha 4)
-    loadn r1, #20
-    div r2, r0, r1
-    mod r3, r0, r1
+    loadn r1, #20               ; 20 blocos por linha
+    div r2, r0, r1              ; linha do bloco
+    mod r3, r0, r1              ; coluna do bloco
     loadn r1, #80
-    mul r2, r2, r1
-    add r2, r2, r3
-    add r2, r2, r3
+    mul r2, r2, r1              ; cada linha de blocos ocupa 80 posicoes
+    add r2, r2, r3              ; soma a coluna
+    add r2, r2, r3              ; soma de novo, cada bloco tem 2 colunas
     loadn r1, #160              ; o mapa comeca na linha 4
-    add r2, r2, r1
+    add r2, r2, r1              ; soma o deslocamento do mapa
 
     loadn r1, #tipo
-    add r1, r1, r0
+    add r1, r1, r0              ; endereco do tipo
     loadi r3, r1                ; r3 = tipo
     loadn r1, #nivel
-    add r1, r1, r0
+    add r1, r1, r0              ; endereco do nivel
     loadi r4, r1                ; r4 = nivel
     loadn r1, #0                ; chao: o "nivel" e' o terreno (grama/terra)
-    cmp r3, r1
-    jne DesenhaBloco_temNivel
+    cmp r3, r1                  ; tipo 0 e chao
+    jne DesenhaBloco_temNivel   ; nao e chao, usa o nivel
     loadn r1, #terreno
-    add r1, r1, r0
-    loadi r4, r1
+    add r1, r1, r0              ; endereco do terreno
+    loadi r4, r1                ; nivel passa a ser o terreno
 DesenhaBloco_temNivel:
 
     ; r5 = glifo + (tipo * 4 + nivel) * 4
-    loadn r1, #4
-    mul r5, r3, r1
-    add r5, r5, r4
-    mul r5, r5, r1
+    loadn r1, #4                ; 4 niveis por tipo
+    mul r5, r3, r1              ; tipo vezes 4
+    add r5, r5, r4              ; soma o nivel
+    mul r5, r5, r1              ; cada glifo tem 4 caracteres
     loadn r1, #glifo
-    add r5, r5, r1
+    add r5, r5, r1              ; endereco do glifo do bloco
 
     ; cor normal do bloco
-    loadn r1, #corTipo
+    loadn r1, #corTipo          ; endereco da cor do tipo
     add r1, r1, r3
-    loadi r6, r1
-    loadn r1, #0
+    loadi r6, r1                ; cor padrao do tipo
+    loadn r1, #0                ; zero para comparar
     cmp r3, r1
-    jne DesenhaBloco_predio
+    jne DesenhaBloco_predio     ; predio segue para checar a luz
     loadn r1, #corTerreno       ; chao: cor do terreno, nao depende de luz
-    add r1, r1, r4
+    add r1, r1, r4              ; indexa pelo terreno
     loadi r6, r1
-    jmp DesenhaBloco_cursor
+    jmp DesenhaBloco_cursor     ; chao nao checa luz
 DesenhaBloco_predio:
     loadn r1, #luz
-    add r1, r1, r0
+    add r1, r1, r0              ; endereco da luz
     loadi r1, r1
-    loadn r4, #0
+    loadn r4, #0                ; zero para comparar
     cmp r1, r4
-    jne DesenhaBloco_cursor
+    jne DesenhaBloco_cursor     ; tem luz, mantem a cor
     loadn r6, #1024             ; sem luz: azul marinho (apagado)
 
     ; cursor (quando aceso): cada caractere tem uma cor so, entao nao da para
     ; por um contorno branco por cima. No chao, uma borda preta e' recortada
     ; e o miolo fica na cor do terreno; no predio, o desenho acende em branco.
 DesenhaBloco_cursor:
-    load r1, sel
-    cmp r0, r1
-    jne DesenhaBloco_desenha
-    load r1, cursorAceso
+    load r1, sel                ; le a selecao
+    cmp r0, r1                  ; e o bloco selecionado?
+    jne DesenhaBloco_desenha    ; nao, desenha normal
+    load r1, cursorAceso        ; le o estado do cursor
     loadn r4, #0
-    cmp r1, r4
+    cmp r1, r4                  ; cursor apagado, desenha normal
     jeq DesenhaBloco_desenha
-    cmp r3, r4
-    jne DesenhaBloco_acende
+    cmp r3, r4                  ; e chao?
+    jne DesenhaBloco_acende     ; predio, acende em branco
     loadn r5, #glifoSel         ; chao com a borda recortada
-    jmp DesenhaBloco_desenha
+    jmp DesenhaBloco_desenha    ; vai desenhar
 DesenhaBloco_acende:
     loadn r6, #0                ; predio em branco
 
 DesenhaBloco_desenha:
-    mov r0, r2
-    mov r1, r5
-    mov r2, r6
-    call DesenhaGlifo
+    mov r0, r2                  ; posicao na tela
+    mov r1, r5                  ; glifo do bloco
+    mov r2, r6                  ; cor do bloco
+    call DesenhaGlifo           ; escreve os 4 caracteres
 
-    pop r6
+    pop r6                      ; restaura registradores
     pop r5
     pop r4
     pop r3
@@ -958,113 +958,113 @@ TrataTecla:
     push r1
     push r2
 
-    loadn r1, #16
+    loadn r1, #16               ; tecla seta cima
     cmp r0, r1
-    jeq TrataTecla_cima
-    loadn r1, #17
+    jeq TrataTecla_cima         ; sobe a selecao
+    loadn r1, #17               ; tecla seta baixo
     cmp r0, r1
     jeq TrataTecla_baixo
-    loadn r1, #14
+    loadn r1, #14               ; tecla seta esquerda
     cmp r0, r1
     jeq TrataTecla_esq
-    loadn r1, #15
+    loadn r1, #15               ; tecla seta direita
     cmp r0, r1
     jeq TrataTecla_dir
 
     loadn r1, #32               ; letra maiuscula vira minuscula (bit 5)
-    or r0, r0, r1
+    or r0, r0, r1               ; forca minuscula
 
-    loadn r1, #'w'
+    loadn r1, #'w'              ; w sobe
     cmp r0, r1
     jeq TrataTecla_cima
-    loadn r1, #'s'
+    loadn r1, #'s'              ; s desce
     cmp r0, r1
     jeq TrataTecla_baixo
-    loadn r1, #'a'
+    loadn r1, #'a'              ; a vai para esquerda
     cmp r0, r1
     jeq TrataTecla_esq
-    loadn r1, #'d'
+    loadn r1, #'d'              ; d vai para direita
     cmp r0, r1
     jeq TrataTecla_dir
-    loadn r1, #'j'
+    loadn r1, #'j'              ; j roleta anterior
     cmp r0, r1
     jeq TrataTecla_ant
-    loadn r1, #'k'
+    loadn r1, #'k'              ; k roleta seguinte
     cmp r0, r1
     jeq TrataTecla_prox
-    loadn r1, #32
+    loadn r1, #32               ; espaco aplica a ferramenta
     cmp r0, r1
     jeq TrataTecla_aplica
-    loadn r1, #'+'
+    loadn r1, #'+'              ; + liga o tempo acelerado
     cmp r0, r1
     jeq TrataTecla_tempo
-    loadn r1, #'r'
+    loadn r1, #'r'              ; r reinicia o jogo
     cmp r0, r1
     jeq TrataTecla_reinicia
-    jmp TrataTecla_fim
+    jmp TrataTecla_fim          ; tecla sem funcao
 
 TrataTecla_reinicia:            ; R: reinicio total, volta a tela de titulo
-    loadn r0, #somReset
+    loadn r0, #somReset         ; toca o som de reinicio
     call Som
-    jmp main
+    jmp main                    ; volta ao inicio
 
 TrataTecla_cima:
-    call MoveCima
+    call MoveCima               ; move a selecao para cima
     jmp TrataTecla_fim
 TrataTecla_baixo:
-    call MoveBaixo
+    call MoveBaixo              ; move a selecao para baixo
     jmp TrataTecla_fim
 TrataTecla_esq:
-    call MoveEsq
+    call MoveEsq                ; move a selecao para a esquerda
     jmp TrataTecla_fim
 TrataTecla_dir:
-    call MoveDir
+    call MoveDir                ; move a selecao para a direita
     jmp TrataTecla_fim
 TrataTecla_ant:
     load r0, ferr               ; ferr = (ferr + 5) % 6
     loadn r1, #5
-    add r0, r0, r1
+    add r0, r0, r1              ; soma 5
     loadn r1, #6
-    mod r0, r0, r1
-    store ferr, r0
-    call DesenhaRoleta
+    mod r0, r0, r1              ; modulo 6, volta ao fim da roleta
+    store ferr, r0              ; guarda a ferramenta
+    call DesenhaRoleta          ; redesenha a roleta
     loadn r0, #131              ; seta da esquerda some por um instante
-    call ApagaSeta
-    loadn r0, #somRoletaEsq
+    call ApagaSeta              ; apaga a seta no bloco
+    loadn r0, #somRoletaEsq     ; som de roleta para esquerda
     call Som
     jmp TrataTecla_fim
 TrataTecla_prox:
     load r0, ferr               ; ferr = (ferr + 1) % 6
     inc r0
     loadn r1, #6
-    mod r0, r0, r1
-    store ferr, r0
-    call DesenhaRoleta
+    mod r0, r0, r1              ; modulo 6, volta ao inicio da roleta
+    store ferr, r0              ; guarda a ferramenta
+    call DesenhaRoleta          ; redesenha a roleta
     loadn r0, #144              ; seta da direita some por um instante
-    call ApagaSeta
-    loadn r0, #somRoletaDir
+    call ApagaSeta              ; apaga a seta no bloco
+    loadn r0, #somRoletaDir     ; som de roleta para direita
     call Som
     jmp TrataTecla_fim
 TrataTecla_aplica:
-    call Aplica
+    call Aplica                 ; aplica a ferramenta no bloco
     jmp TrataTecla_fim
 TrataTecla_tempo:
     load r0, acelerado          ; liga/desliga o tempo acelerado
     loadn r1, #1
     xor r0, r0, r1
-    store acelerado, r0
-    call DesenhaDia
+    store acelerado, r0         ; guarda o estado
+    call DesenhaDia             ; atualiza o indicador do dia
     loadn r1, #somAceleraOn     ; som de ligar ou de desligar
-    load r0, acelerado
+    load r0, acelerado          ; le o estado do tempo
     loadn r2, #0
-    cmp r0, r2
-    jne TrataTecla_somTempo
+    cmp r0, r2                  ; compara com zero
+    jne TrataTecla_somTempo     ; acelerado, mantem o som de ligar
     loadn r1, #somAceleraOff
 TrataTecla_somTempo:
-    mov r0, r1
-    call Som
+    mov r0, r1                  ; r0 recebe a melodia
+    call Som                    ; toca o som
 TrataTecla_fim:
-    pop r2
+    pop r2                      ; restaura registradores
     pop r1
     pop r0
     rts
@@ -1074,85 +1074,85 @@ TrataTecla_fim:
 ;  blocos.
 ; ----------------------------------------------------------------------------
 MoveCima:
-    push r0
+    push r0                     ; salva registradores
     push r1
-    load r0, sel
-    loadn r1, #20
-    cmp r0, r1
+    load r0, sel                ; r0 = bloco selecionado
+    loadn r1, #20               ; largura da grade
+    cmp r0, r1                  ; esta na linha de cima?
     jle MoveCima_fim            ; ja esta na primeira linha
-    sub r1, r0, r1
-    call NovaSel
+    sub r1, r0, r1              ; destino = um bloco acima
+    call NovaSel                ; move a selecao
 MoveCima_fim:
-    pop r1
+    pop r1                      ; restaura registradores
     pop r0
     rts
 
 MoveBaixo:
-    push r0
+    push r0                     ; salva registradores
     push r1
-    load r0, sel
-    loadn r1, #240
-    cmp r0, r1
+    load r0, sel                ; r0 = bloco selecionado
+    loadn r1, #240              ; inicio da ultima linha
+    cmp r0, r1                  ; esta na linha de baixo?
     jeg MoveBaixo_fim           ; ja esta na ultima linha
-    loadn r1, #20
-    add r1, r0, r1
-    call NovaSel
+    loadn r1, #20               ; largura da grade
+    add r1, r0, r1              ; destino = um bloco abaixo
+    call NovaSel                ; move a selecao
 MoveBaixo_fim:
-    pop r1
+    pop r1                      ; restaura registradores
     pop r0
     rts
 
 MoveEsq:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
-    load r0, sel
-    loadn r1, #20
-    mod r2, r0, r1
-    loadn r1, #0
-    cmp r2, r1
+    load r0, sel                ; r0 = bloco selecionado
+    loadn r1, #20               ; largura da grade
+    mod r2, r0, r1              ; r2 = coluna atual
+    loadn r1, #0                ; coluna zero
+    cmp r2, r1                  ; esta na borda esquerda?
     jeq MoveEsq_fim             ; ja esta na primeira coluna
-    mov r1, r0
+    mov r1, r0                  ; destino = bloco da esquerda
     dec r1
-    call NovaSel
+    call NovaSel                ; move a selecao
 MoveEsq_fim:
-    pop r2
+    pop r2                      ; restaura registradores
     pop r1
     pop r0
     rts
 
 MoveDir:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
-    load r0, sel
-    loadn r1, #20
-    mod r2, r0, r1
-    loadn r1, #19
-    cmp r2, r1
+    load r0, sel                ; r0 = bloco selecionado
+    loadn r1, #20               ; largura da grade
+    mod r2, r0, r1              ; r2 = coluna atual
+    loadn r1, #19               ; ultima coluna
+    cmp r2, r1                  ; esta na borda direita?
     jeq MoveDir_fim             ; ja esta na ultima coluna
-    mov r1, r0
+    mov r1, r0                  ; destino = bloco da direita
     inc r1
-    call NovaSel
+    call NovaSel                ; move a selecao
 MoveDir_fim:
-    pop r2
+    pop r2                      ; restaura registradores
     pop r1
     pop r0
     rts
 
 ; NovaSel: r0 = selecao antiga, r1 = selecao nova
 NovaSel:
-    push r0
+    push r0                     ; salva registradores
     push r2
-    store sel, r1
+    store sel, r1               ; grava a nova selecao
     loadn r2, #1                ; cursor aparece na hora e recomeca a piscar
-    store cursorAceso, r2
+    store cursorAceso, r2       ; marca cursor aceso
     loadn r2, #0
-    store piscaVoltas, r2
+    store piscaVoltas, r2       ; zera contagem do pisca
     call DesenhaBloco           ; antiga volta a cor normal
-    mov r0, r1
+    mov r0, r1                  ; r0 = bloco novo
     call DesenhaBloco           ; nova com o contorno
-    pop r2
+    pop r2                      ; restaura registradores
     pop r0
     rts
 
@@ -1162,101 +1162,101 @@ NovaSel:
 ;  em vermelho no painel ja avisa.
 ; ----------------------------------------------------------------------------
 Aplica:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
     push r4
 
-    load r0, sel
-    loadn r1, #tipo
-    add r1, r1, r0
+    load r0, sel                ; r0 = bloco selecionado
+    loadn r1, #tipo             ; base do vetor de tipos
+    add r1, r1, r0              ; endereco do tipo do bloco
     loadi r2, r1                ; r2 = tipo atual do bloco
-    load r3, ferr
-    loadn r4, #5
-    cmp r3, r4
+    load r3, ferr               ; r3 = ferramenta da roleta
+    loadn r4, #5                ; codigo da demolicao
+    cmp r3, r4                  ; ferramenta eh demolir?
     jeq Aplica_demolir
 
     ; construir: so em bloco vazio
     loadn r4, #0
     cmp r2, r4
-    jne Aplica_falha
+    jne Aplica_falha            ; ocupado: nao constroi
     inc r3                      ; r3 = tipo novo (ferr + 1)
     loadn r4, #5
     cmp r3, r4
-    jne Aplica_preco
+    jne Aplica_preco            ; nao eh usina grande: segue
     load r4, popul                ; usina grande pede 20 mil habitantes
     loadn r2, #2000
-    cmp r4, r2
-    jle Aplica_falha
+    cmp r4, r2                  ; populacao suficiente?
+    jle Aplica_falha            ; falta populacao: falha
 Aplica_preco:
-    push r0
-    mov r0, r3
-    call Preco
+    push r0                     ; salva bloco
+    mov r0, r3                  ; r0 = tipo a construir
+    call Preco                  ; consulta o preco
     mov r4, r0                  ; r4 = preco atual
-    pop r0
+    pop r0                      ; restaura bloco
 Aplica_paga:
-    load r2, dinheiro
-    cmp r2, r4
-    jle Aplica_falha
-    sub r2, r2, r4
-    store dinheiro, r2
-    mov r1, r3
-    call PoeBloco
+    load r2, dinheiro           ; r2 = dinheiro atual
+    cmp r2, r4                  ; tem dinheiro?
+    jle Aplica_falha            ; sem dinheiro: falha
+    sub r2, r2, r4              ; desconta o preco
+    store dinheiro, r2          ; grava o saldo
+    mov r1, r3                  ; r1 = tipo novo
+    call PoeBloco               ; coloca o bloco no mapa
     loadn r1, #4                ; usou a usina de graca
-    cmp r3, r1
-    jne Aplica_somTipo
+    cmp r3, r1                  ; foi usina pequena?
+    jne Aplica_somTipo          ; nao: segue
     loadn r1, #0
-    store usinaGratis, r1
+    store usinaGratis, r1       ; consome a usina gratis
 Aplica_somTipo:
-    push r0
+    push r0                     ; salva bloco
     loadn r0, #somTipo          ; som de construir, um por tipo
-    add r0, r0, r3
-    loadi r0, r0
-    call Som
-    pop r0
-    jmp Aplica_redesenha
+    add r0, r0, r3              ; indice do som do tipo
+    loadi r0, r0                ; r0 = nota do som
+    call Som                    ; toca o som
+    pop r0                      ; restaura bloco
+    jmp Aplica_redesenha        ; vai redesenhar
 
 Aplica_demolir:
     loadn r4, #0
     cmp r2, r4
-    jeq Aplica_falha
+    jeq Aplica_falha            ; bloco vazio: nada a demolir
     loadn r4, #custo            ; devolve metade do custo
-    add r4, r4, r2
-    loadi r1, r4
+    add r4, r4, r2              ; indice do custo do tipo
+    loadi r1, r4                ; r1 = custo do tipo
     loadn r4, #2
-    div r1, r1, r4
-    push r0
-    load r0, dinheiro
-    call SomaSat
-    store dinheiro, r0
-    pop r0
-    loadn r1, #tipo
+    div r1, r1, r4              ; r1 = metade do custo
+    push r0                     ; salva bloco
+    load r0, dinheiro           ; r0 = dinheiro
+    call SomaSat                ; soma o reembolso com saturacao
+    store dinheiro, r0          ; grava o saldo
+    pop r0                      ; restaura bloco
+    loadn r1, #tipo             ; base do vetor de tipos
     add r1, r1, r0
-    loadn r4, #0
-    storei r1, r4
-    loadn r1, #nivel
+    loadn r4, #0                ; tipo vazio
+    storei r1, r4               ; esvazia o bloco
+    loadn r1, #nivel            ; base do vetor de niveis
     add r1, r1, r0
-    storei r1, r4
-    push r0
-    loadn r0, #somDemole
-    call Som
-    pop r0
+    storei r1, r4               ; zera o nivel
+    push r0                     ; salva bloco
+    loadn r0, #somDemole        ; som de demolir
+    call Som                    ; toca o som
+    pop r0                      ; restaura bloco
 
 Aplica_redesenha:
-    call Recalcula
-    call DesenhaBloco
-    call DesenhaHud
-    jmp Aplica_fim
+    call Recalcula              ; recalcula energia e totais
+    call DesenhaBloco           ; redesenha o bloco alterado
+    call DesenhaHud             ; atualiza o painel
+    jmp Aplica_fim              ; vai ao fim
 
 Aplica_falha:                   ; nao deu para construir/demolir
-    push r0
-    loadn r0, #somErro
-    call Som
-    pop r0
+    push r0                     ; salva bloco
+    loadn r0, #somErro          ; som de erro
+    call Som                    ; toca o som
+    pop r0                      ; restaura bloco
 
 Aplica_fim:
-    pop r4
+    pop r4                      ; restaura registradores
     pop r3
     pop r2
     pop r1
@@ -1270,7 +1270,7 @@ Aplica_fim:
 ;    muda de estado de luz e' redesenhado.
 ; ----------------------------------------------------------------------------
 Recalcula:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
@@ -1279,7 +1279,7 @@ Recalcula:
     push r6
     push r7
 
-    loadn r0, #0
+    loadn r0, #0                ; zera os totais
     store prod, r0
     store cons, r0
     store apagao, r0
@@ -1292,10 +1292,10 @@ Recalcula:
     store candR, r0
     store candC, r0
     store candI, r0
-    loadn r2, #qtd
-    storei r2, r0
+    loadn r2, #qtd              ; base do vetor de contagem
+    storei r2, r0               ; zera qtd do vazio
     inc r2
-    storei r2, r0
+    storei r2, r0               ; zera qtd da casa
     inc r2
     storei r2, r0
     inc r2
@@ -1306,57 +1306,57 @@ Recalcula:
     storei r2, r0
 
     ; 1a passada: energia produzida e quantos blocos de cada tipo
-    loadn r1, #0
-    loadn r7, #260
+    loadn r1, #0                ; r1 = indice do bloco
+    loadn r7, #260              ; total de blocos
 Recalcula_prod:
-    loadn r2, #tipo
+    loadn r2, #tipo             ; base do vetor de tipos
     add r2, r2, r1
-    loadi r3, r2
+    loadi r3, r2                ; r3 = tipo do bloco
     loadn r2, #qtd              ; qtd[tipo]++
-    add r2, r2, r3
+    add r2, r2, r3              ; endereco de qtd do tipo
     loadi r4, r2
     inc r4
-    storei r2, r4
-    loadn r4, #40
-    loadn r2, #4
+    storei r2, r4               ; grava a contagem
+    loadn r4, #40               ; producao da usina pequena
+    loadn r2, #4                ; codigo da usina pequena
     cmp r3, r2
-    jeq Recalcula_somaProd
-    loadn r4, #300
-    loadn r2, #5
+    jeq Recalcula_somaProd      ; eh usina pequena: soma
+    loadn r4, #300              ; producao da usina grande
+    loadn r2, #5                ; codigo da usina grande
     cmp r3, r2
-    jne Recalcula_prodProx
+    jne Recalcula_prodProx      ; nao produz: pula
 Recalcula_somaProd:
-    load r2, prod
+    load r2, prod               ; r2 = producao acumulada
     add r2, r2, r4
-    store prod, r2
+    store prod, r2              ; grava a producao
 Recalcula_prodProx:
-    inc r1
-    cmp r1, r7
+    inc r1                      ; proximo bloco
+    cmp r1, r7                  ; chegou ao fim?
     jne Recalcula_prod
 
     ; 2a passada: distribui a energia. r0 = energia ja entregue
-    loadn r0, #0
-    loadn r1, #0
+    loadn r0, #0                ; nenhuma energia entregue
+    loadn r1, #0                ; comeca no primeiro bloco
 Recalcula_bloco:
-    loadn r2, #tipo
+    loadn r2, #tipo             ; base do vetor de tipos
     add r2, r2, r1
     loadi r3, r2                ; r3 = tipo
     loadn r6, #1                ; r6 = luz nova (vazio e usina contam como 1)
-    loadn r2, #0
+    loadn r2, #0                ; tipo vazio
     cmp r3, r2
-    jeq Recalcula_grava
-    loadn r2, #4
+    jeq Recalcula_grava         ; vazio: so grava a luz
+    loadn r2, #4                ; primeira usina
     cmp r3, r2
-    jeg Recalcula_grava
+    jeg Recalcula_grava         ; usina: so grava a luz
 
     loadn r2, #nivel
-    add r2, r2, r1
+    add r2, r2, r1              ; endereco do nivel do bloco
     loadi r4, r2                ; r4 = nivel
     loadn r2, #4                ; r5 = energia[tipo * 4 + nivel]
     mul r5, r3, r2
     add r5, r5, r4
-    loadn r2, #energia
-    add r5, r5, r2
+    loadn r2, #energia          ; base da tabela de energia
+    add r5, r5, r2              ; endereco da energia do bloco
     loadi r5, r5
 
     load r2, cons               ; demanda total
@@ -1364,70 +1364,70 @@ Recalcula_bloco:
     store cons, r2
 
     add r2, r0, r5              ; cabe na producao?
-    load r6, prod
+    load r6, prod               ; r6 = producao total
     cmp r2, r6
-    loadn r6, #0
+    loadn r6, #0                ; assume sem luz
     jgr Recalcula_grava         ; nao cabe: fica sem luz
-    mov r0, r2
-    loadn r6, #1
+    mov r0, r2                  ; atende o bloco: soma entrega
+    loadn r6, #1                ; bloco tem luz
 
     push r0                     ; tot[tipo] += capNivel[nivel] (saturado)
     push r1
-    loadn r2, #totR
-    add r2, r2, r3
-    dec r2
-    loadi r0, r2
-    loadn r1, #capNivel
-    add r1, r1, r4
-    loadi r1, r1
+    loadn r2, #totR             ; base dos totais
+    add r2, r2, r3              ; indice do tipo
+    dec r2                      ; ajusta indice (tipo 1 = casa)
+    loadi r0, r2                ; r0 = total atual
+    loadn r1, #capNivel         ; base da capacidade por nivel
+    add r1, r1, r4              ; capacidade do nivel
+    loadi r1, r1                ; r1 = capacidade
     call SomaSat
-    storei r2, r0
+    storei r2, r0               ; grava o total
     pop r1
     pop r0
 
     loadn r2, #eR               ; e[tipo] += energia
-    add r2, r2, r3
+    add r2, r2, r3              ; ajusta indice do tipo
     dec r2
-    loadi r7, r2
+    loadi r7, r2                ; r7 = energia acumulada
     add r7, r7, r5
-    storei r2, r7
+    storei r2, r7               ; grava a energia
 
     loadn r2, #3                ; nivel < 3: candidato a subir
-    cmp r4, r2
-    jeq Recalcula_grava
-    loadn r2, #candR
+    cmp r4, r2                  ; ja eh nivel maximo?
+    jeq Recalcula_grava         ; nivel maximo: nao eh candidato
+    loadn r2, #candR            ; base dos candidatos
     add r2, r2, r3
-    dec r2
+    dec r2                      ; ajusta indice do tipo
     loadi r7, r2
-    inc r7
-    storei r2, r7
+    inc r7                      ; soma um candidato
+    storei r2, r7               ; grava os candidatos
 
 Recalcula_grava:
-    loadn r2, #luz
+    loadn r2, #luz              ; base do vetor de luz
     add r2, r2, r1
-    loadi r7, r2
-    cmp r7, r6
-    jeq Recalcula_prox
+    loadi r7, r2                ; r7 = luz atual
+    cmp r7, r6                  ; mudou?
+    jeq Recalcula_prox          ; nao mudou: segue
     storei r2, r6               ; mudou: grava e redesenha
-    push r0
-    mov r0, r1
-    call DesenhaBloco
-    pop r0
+    push r0                     ; salva r0
+    mov r0, r1                  ; r0 = bloco a redesenhar
+    call DesenhaBloco           ; redesenha o bloco
+    pop r0                      ; restaura r0
 Recalcula_prox:
-    inc r1
-    loadn r7, #260
-    cmp r1, r7
+    inc r1                      ; proximo bloco
+    loadn r7, #260              ; total de blocos
+    cmp r1, r7                  ; chegou ao fim?
     jne Recalcula_bloco
 
-    load r0, cons
-    load r1, prod
-    cmp r0, r1
-    jel Recalcula_fim
-    loadn r0, #1
-    store apagao, r0
+    load r0, cons               ; r0 = consumo
+    load r1, prod               ; r1 = producao
+    cmp r0, r1                  ; consumo cabe na producao?
+    jel Recalcula_fim           ; sim: sem apagao
+    loadn r0, #1                ; consumo passa da producao
+    store apagao, r0            ; liga o apagao
 
 Recalcula_fim:
-    pop r7
+    pop r7                      ; restaura registradores
     pop r6
     pop r5
     pop r4
@@ -1444,7 +1444,7 @@ Recalcula_fim:
 ;    3. sem apagao, tipo com 80% de ocupacao sobe 40% dos seus blocos de nivel
 ; ----------------------------------------------------------------------------
 Tick:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
@@ -1453,57 +1453,57 @@ Tick:
     push r6
     push r7
 
-    call Recalcula
-    loadn r0, #0
+    call Recalcula              ; recalcula totais e consumo
+    loadn r0, #0                ; zera a flag de bloco que subiu
     store subiu, r0
 
     ; r0 = sustentavel = min(totR, totC + totI / 10, totI)
     ; (a industria atrai um pouco de gente mesmo sem comercio: quem vem
     ; atras de emprego; 10% dos empregos contam como servico)
-    load r0, totI
-    loadn r1, #10
-    div r1, r0, r1
-    load r0, totC
+    load r0, totI               ; r0 = empregos da industria
+    loadn r1, #10               ; 10% dos empregos
+    div r1, r0, r1              ; r1 = totI / 10
+    load r0, totC               ; r0 = total de comercio
     call SomaSat                ; r0 = totC + totI / 10
-    mov r1, r0
-    load r0, totR
-    cmp r1, r0
-    jeg Tick_min2
-    mov r0, r1
+    mov r1, r0                  ; r1 = servico
+    load r0, totR               ; r0 = total residencial
+    cmp r1, r0                  ; minimo entre servico e residencial
+    jeg Tick_min2               ; r0 ja e o menor
+    mov r0, r1                  ; servico e o menor
 Tick_min2:
-    load r1, totI
-    cmp r1, r0
-    jeg Tick_pop
-    mov r0, r1
+    load r1, totI               ; r1 = empregos da industria
+    cmp r1, r0                  ; compara com o minimo atual
+    jeg Tick_pop                ; r0 ja e o menor
+    mov r0, r1                  ; industria e o menor
 
 Tick_pop:
-    load r1, popul
-    cmp r1, r0
-    jeg Tick_sai
+    load r1, popul              ; r1 = populacao atual
+    cmp r1, r0                  ; populacao contra sustentavel
+    jeg Tick_sai                ; acima do sustentavel gente sai
     sub r2, r0, r1              ; chega metade do que falta (no minimo 1)
     loadn r3, #2
     div r2, r2, r3
-    loadn r3, #0
+    loadn r3, #0                ; garante minimo de 1
     cmp r2, r3
     jne Tick_chega
-    loadn r2, #1
+    loadn r2, #1                ; chega pelo menos 1
 Tick_chega:
-    add r1, r1, r2
-    jmp Tick_popOk
+    add r1, r1, r2              ; soma os que chegaram
+    jmp Tick_popOk              ; pula a saida
 Tick_sai:
     sub r2, r1, r0              ; sai um quarto do excesso
-    loadn r3, #4
+    loadn r3, #4                ; um quarto do excesso
     div r2, r2, r3
-    sub r1, r1, r2
+    sub r1, r1, r2              ; tira os que sairam
     loadn r3, #0                ; saiu gente: som triste curto
-    cmp r2, r3
-    jeq Tick_popOk
-    push r0
-    loadn r0, #somSaiGente
-    call Som
+    cmp r2, r3                  ; ninguem saiu
+    jeq Tick_popOk              ; sem som se ninguem saiu
+    push r0                     ; preserva r0 para o som
+    loadn r0, #somSaiGente      ; r0 = som de saida
+    call Som                    ; toca o som
     pop r0
 Tick_popOk:
-    store popul, r1
+    store popul, r1             ; grava a nova populacao
 
     ; receita em dezesseis avos de real: soma de energia * ocupacao (em
     ; dezesseis avos) de cada tipo, vezes a tarifa 3. O que nao fecha $1
@@ -1511,145 +1511,145 @@ Tick_popOk:
     loadn r7, #0                ; r7 = receita (dezesseis avos)
     loadn r6, #0                ; r6 = tipo - 1
 Tick_rec:
-    loadn r2, #totR
-    add r2, r2, r6
+    loadn r2, #totR             ; base dos totais por tipo
+    add r2, r2, r6              ; endereco do total do tipo
     loadi r2, r2                ; r2 = total do tipo
     loadn r3, #0
     cmp r2, r3
-    jeq Tick_recProx
+    jeq Tick_recProx            ; tipo sem predios, pula
     load r1, popul                ; r1 = min(pop, total)
-    cmp r1, r2
-    jel Tick_ocup
-    mov r1, r2
+    cmp r1, r2                  ; limita a populacao ao total
+    jel Tick_ocup               ; populacao menor, usa ela
+    mov r1, r2                  ; usa o total
 Tick_ocup:
     loadn r3, #4096             ; evita estourar 16 bits em r1 * 16
-    cmp r2, r3
-    jeg Tick_ocupGrande
-    loadn r3, #16
-    mul r1, r1, r3
-    div r1, r1, r2
-    jmp Tick_ocupOk
+    cmp r2, r3                  ; total grande
+    jeg Tick_ocupGrande         ; usa a divisao por 16 antes
+    loadn r3, #16               ; ocupacao em dezesseis avos
+    mul r1, r1, r3              ; populacao * 16
+    div r1, r1, r2              ; divide pelo total
+    jmp Tick_ocupOk             ; pula o caso grande
 Tick_ocupGrande:
-    loadn r3, #16
-    div r3, r2, r3
-    div r1, r1, r3
+    loadn r3, #16               ; escala em dezesseis avos
+    div r3, r2, r3              ; r3 = total / 16
+    div r1, r1, r3              ; populacao / (total / 16)
 Tick_ocupOk:
-    loadn r3, #16
-    cmp r1, r3
-    jel Tick_ocupMax
-    mov r1, r3
+    loadn r3, #16               ; teto da ocupacao
+    cmp r1, r3                  ; ocupacao contra o teto
+    jel Tick_ocupMax            ; dentro do teto
+    mov r1, r3                  ; limita a 16
 Tick_ocupMax:
-    loadn r2, #eR
-    add r2, r2, r6
-    loadi r2, r2
+    loadn r2, #eR               ; base da energia por tipo
+    add r2, r2, r6              ; endereco da energia do tipo
+    loadi r2, r2                ; r2 = energia do tipo
     mul r1, r1, r2              ; energia * ocupacao
-    mov r0, r7
-    call SomaSat
-    mov r7, r0
+    mov r0, r7                  ; r0 = receita acumulada
+    call SomaSat                ; soma a energia * ocupacao
+    mov r7, r0                  ; guarda a receita
 Tick_recProx:
-    inc r6
+    inc r6                      ; proximo tipo
     loadn r3, #3
     cmp r6, r3
-    jne Tick_rec
+    jne Tick_rec                ; repete para os 3 tipos
 
     mov r0, r7                  ; r0 = 3 * receita (saturado)
-    mov r1, r7
-    call SomaSat
-    call SomaSat
+    mov r1, r7                  ; r1 = receita
+    call SomaSat                ; r0 = 2 * receita
+    call SomaSat                ; r0 = 3 * receita
     load r1, centavos           ; + o que sobrou dos dias anteriores
-    call SomaSat
-    loadn r1, #16
-    mod r2, r0, r1
+    call SomaSat                ; soma os centavos
+    loadn r1, #16               ; dezesseis avos por real
+    mod r2, r0, r1              ; r2 = resto
     store centavos, r2          ; o resto fica para o proximo dia
     div r1, r0, r1              ; reais inteiros
-    load r0, dinheiro
-    call SomaSat
-    store dinheiro, r0
+    load r0, dinheiro           ; r0 = dinheiro atual
+    call SomaSat                ; soma a receita em reais
+    store dinheiro, r0          ; grava o dinheiro
 
     ; crescimento
-    load r0, apagao
+    load r0, apagao             ; r0 = flag de apagao
     loadn r1, #0
     cmp r0, r1
     jne Tick_fimCidade          ; apagao: nada cresce (a energia ja fica vermelha)
-    loadn r6, #0
+    loadn r6, #0                ; r6 = indice do tipo, comeca em 0
 Tick_cresce:
     loadn r2, #totR
-    add r2, r2, r6
+    add r2, r2, r6              ; endereco do total do tipo
     loadi r2, r2                ; r2 = total do tipo
     loadn r3, #0
     cmp r2, r3
-    jeq Tick_cresceProx
+    jeq Tick_cresceProx         ; tipo sem predios, pula
     loadn r3, #5                ; limiar = total - total / 5 (80%)
-    div r3, r2, r3
-    sub r3, r2, r3
-    load r1, popul
-    cmp r1, r3
-    jle Tick_cresceProx
-    loadn r2, #candR
-    add r2, r2, r6
+    div r3, r2, r3              ; r3 = total / 5
+    sub r3, r2, r3              ; r3 = limiar de 80%
+    load r1, popul              ; r1 = populacao
+    cmp r1, r3                  ; populacao contra o limiar
+    jle Tick_cresceProx         ; nao passa de 80%, nao cresce
+    loadn r2, #candR            ; base dos candidatos
+    add r2, r2, r6              ; endereco dos candidatos
     loadi r1, r2                ; r1 = candidatos
     loadn r3, #0
     cmp r1, r3
-    jeq Tick_cresceProx
+    jeq Tick_cresceProx         ; sem candidatos, pula
     loadn r3, #2                ; quantos sobem = candidatos * 2 / 5 (min 1)
-    mul r1, r1, r3
+    mul r1, r1, r3              ; candidatos * 2
     loadn r3, #5
-    div r1, r1, r3
-    loadn r3, #0
+    div r1, r1, r3              ; r1 = candidatos * 2 / 5
+    loadn r3, #0                ; garante minimo de 1
     cmp r1, r3
     jne Tick_sobe
-    loadn r1, #1
+    loadn r1, #1                ; sobe pelo menos 1
 Tick_sobe:
-    mov r0, r6
+    mov r0, r6                  ; r0 = tipo da cidade (1 a 3)
     inc r0
-    call SobeNivel
+    call SobeNivel              ; sobe blocos desse tipo
 Tick_cresceProx:
-    inc r6
+    inc r6                      ; proximo tipo
     loadn r3, #3
     cmp r6, r3
     jne Tick_cresce
-    call Recalcula
+    call Recalcula              ; atualiza totais apos crescer
     load r0, subiu              ; algum bloco cresceu: som curto
-    loadn r1, #0
+    loadn r1, #0                ; zero se nada subiu
     cmp r0, r1
-    jeq Tick_fimCidade
-    loadn r0, #somNivel
-    call Som
+    jeq Tick_fimCidade          ; nada subiu, sem som
+    loadn r0, #somNivel         ; r0 = som de nivel
+    call Som                    ; toca o som
 
 Tick_fimCidade:
     load r0, apagao             ; apagao comecou agora: som de alerta
-    load r1, apagaoAntes
-    store apagaoAntes, r0
-    loadn r2, #1
+    load r1, apagaoAntes        ; r1 = apagao do dia anterior
+    store apagaoAntes, r0       ; lembra para o proximo dia
+    loadn r2, #1                ; r2 = apagao ligado
     cmp r0, r2
-    jne Tick_dia
-    cmp r1, r2
-    jeq Tick_dia
-    loadn r0, #somApagao
-    call Som
+    jne Tick_dia                ; sem apagao, sem alerta
+    cmp r1, r2                  ; apagao anterior ligado
+    jeq Tick_dia                ; ja estava em apagao
+    loadn r0, #somApagao        ; r0 = som de alerta
+    call Som                    ; toca o som
 Tick_dia:
     load r0, dia                ; cada atualizacao e' um dia
-    inc r0
-    store dia, r0
-    load r0, popul
-    loadn r1, #10000
+    inc r0                      ; avanca o dia
+    store dia, r0               ; grava o dia
+    load r0, popul              ; r0 = populacao
+    loadn r1, #10000            ; meta de populacao
     cmp r0, r1
-    jle Tick_prazo
-    loadn r0, #1
-    store resultado, r0
-    jmp Tick_hud
+    jle Tick_prazo              ; meta nao atingida
+    loadn r0, #1                ; resultado 1 = vitoria
+    store resultado, r0         ; grava o resultado
+    jmp Tick_hud                ; pula o teste de prazo
 Tick_prazo:
     load r0, dia                ; dia 999 sem a meta: acabou o prazo
-    loadn r1, #999
+    loadn r1, #999              ; ultimo dia
     cmp r0, r1
-    jle Tick_hud
-    loadn r0, #2
-    store resultado, r0
+    jle Tick_hud                ; ainda ha prazo
+    loadn r0, #2                ; resultado 2 = derrota
+    store resultado, r0         ; grava o resultado
 Tick_hud:
-    loadn r0, #0
+    loadn r0, #0                ; zera o subtick
     store subtick, r0
-    call DesenhaHud
-    pop r7
+    call DesenhaHud             ; atualiza o painel
+    pop r7                      ; restaura registradores
     pop r6
     pop r5
     pop r4
@@ -1662,48 +1662,48 @@ Tick_hud:
 ; SobeNivel: r0 = tipo, r1 = quantos blocos sobem. Percorre o mapa em ordem
 ; e sobe um nivel nos blocos desse tipo com luz e nivel < 3.
 SobeNivel:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
     push r4
     push r5
-    loadn r2, #0
+    loadn r2, #0                ; r2 = indice do bloco
 SobeNivel_loop:
-    loadn r3, #tipo
+    loadn r3, #tipo             ; base do tipo de cada bloco
+    add r3, r3, r2              ; endereco do bloco
+    loadi r3, r3                ; r3 = tipo do bloco
+    cmp r3, r0                  ; e o tipo pedido
+    jne SobeNivel_prox          ; outro tipo, pula
+    loadn r3, #luz              ; base da luz
     add r3, r3, r2
-    loadi r3, r3
-    cmp r3, r0
-    jne SobeNivel_prox
-    loadn r3, #luz
-    add r3, r3, r2
-    loadi r3, r3
+    loadi r3, r3                ; r3 = luz do bloco
     loadn r4, #0
-    cmp r3, r4
-    jeq SobeNivel_prox
-    loadn r3, #nivel
-    add r3, r3, r2
-    loadi r4, r3
-    loadn r5, #3
+    cmp r3, r4                  ; bloco tem luz
+    jeq SobeNivel_prox          ; sem luz, pula
+    loadn r3, #nivel            ; base dos niveis
+    add r3, r3, r2              ; endereco do nivel
+    loadi r4, r3                ; r4 = nivel atual
+    loadn r5, #3                ; nivel maximo
     cmp r4, r5
-    jeq SobeNivel_prox
-    inc r4
-    storei r3, r4
-    push r0
-    mov r0, r2
-    call DesenhaBloco
+    jeq SobeNivel_prox          ; ja no maximo, pula
+    inc r4                      ; sobe um nivel
+    storei r3, r4               ; grava o novo nivel
+    push r0                     ; preserva o tipo
+    mov r0, r2                  ; r0 = bloco
+    call DesenhaBloco           ; redesenha o bloco
     loadn r0, #1
-    store subiu, r0
+    store subiu, r0             ; marca que algum bloco subiu
     pop r0
-    dec r1
-    jz SobeNivel_fim
+    dec r1                      ; um a menos para subir
+    jz SobeNivel_fim            ; cota cumprida, termina
 SobeNivel_prox:
-    inc r2
-    loadn r3, #260
+    inc r2                      ; proximo bloco
+    loadn r3, #260              ; total de blocos do mapa
     cmp r2, r3
-    jne SobeNivel_loop
+    jne SobeNivel_loop          ; repete ate o fim do mapa
 SobeNivel_fim:
-    pop r5
+    pop r5                      ; restaura registradores
     pop r4
     pop r3
     pop r2
@@ -1716,46 +1716,46 @@ SobeNivel_fim:
 ; ----------------------------------------------------------------------------
 ; DesenhaHud: numeros do painel (linha 0). Energia em vermelho no apagao.
 DesenhaHud:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
     push r5
 
-    loadn r3, #0
-    load r0, dinheiro
-    loadn r1, #45
-    loadn r2, #5
-    call ImprimeNum
+    loadn r3, #0                ; cor branca
+    load r0, dinheiro           ; r0 = dinheiro
+    loadn r1, #45               ; posicao do dinheiro na tela
+    loadn r2, #5                ; 5 digitos
+    call ImprimeNum             ; imprime o dinheiro
     load r0, iconePessoa        ; pessoinha branca no lugar de "POP"
     loadn r1, #48
-    outchar r0, r1
-    load r0, popul
-    loadn r1, #54
-    call ImprimeNum0
+    outchar r0, r1              ; desenha o icone
+    load r0, popul              ; r0 = populacao
+    loadn r1, #54               ; posicao da populacao
+    call ImprimeNum0            ; imprime a populacao
 
     load r0, iconeRaio          ; raio amarelo no lugar de "LUZ"
-    loadn r1, #2816
-    add r0, r0, r1
-    loadn r1, #60
-    outchar r0, r1
-    load r0, apagao
+    loadn r1, #2816             ; cor amarela
+    add r0, r0, r1              ; icone do raio amarelo
+    loadn r1, #60               ; posicao do raio
+    outchar r0, r1              ; desenha o raio
+    load r0, apagao             ; r0 = flag de apagao
     loadn r1, #0
     cmp r0, r1
-    jeq DesenhaHud_energia
-    loadn r3, #2304
+    jeq DesenhaHud_energia      ; sem apagao, cor branca
+    loadn r3, #2304             ; cor vermelha
 DesenhaHud_energia:
-    load r0, cons
-    loadn r1, #65
-    loadn r2, #4
-    call ImprimeNum
-    load r0, prod
-    loadn r1, #70
-    call ImprimeNum
-    call DesenhaDia
+    load r0, cons               ; r0 = consumo
+    loadn r1, #65               ; posicao do consumo
+    loadn r2, #4                ; 4 digitos
+    call ImprimeNum             ; imprime o consumo
+    load r0, prod               ; r0 = producao
+    loadn r1, #70               ; posicao da producao
+    call ImprimeNum             ; imprime a producao
+    call DesenhaDia             ; desenha o dia
     call DesenhaRoleta          ; o preco muda de cor com o dinheiro
 
-    pop r5
+    pop r5                      ; restaura registradores
     pop r3
     pop r2
     pop r1
@@ -1764,21 +1764,21 @@ DesenhaHud_energia:
 
 ; DesenhaDia: dia com 3 digitos no fim da linha 1 (amarelo se acelerado)
 DesenhaDia:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
-    loadn r3, #0
-    load r0, acelerado
+    loadn r3, #0                ; cor branca
+    load r0, acelerado          ; r0 = flag de aceleracao
     cmp r0, r3
-    jeq DesenhaDia_imprime
-    loadn r3, #2816
+    jeq DesenhaDia_imprime      ; normal, fica branco
+    loadn r3, #2816             ; cor amarela
 DesenhaDia_imprime:
-    load r0, dia
-    loadn r1, #79
-    loadn r2, #3
-    call ImprimeNum
-    pop r3
+    load r0, dia                ; r0 = dia
+    loadn r1, #79               ; posicao do dia
+    loadn r2, #3                ; 3 digitos
+    call ImprimeNum             ; imprime o dia
+    pop r3                      ; restaura registradores
     pop r2
     pop r1
     pop r0
@@ -1788,31 +1788,31 @@ DesenhaDia_imprime:
 ; desse tipo ja existem no mapa (demolir baixa o preco de novo). A primeira
 ; usina pequena e' de graca.
 Preco:
-    push r1
+    push r1                     ; salva registradores
     push r2
-    loadn r1, #4
+    loadn r1, #4                ; tipo 4 = usina pequena
     cmp r0, r1
-    jne Preco_conta
-    load r1, usinaGratis
+    jne Preco_conta             ; outro tipo, preco normal
+    load r1, usinaGratis        ; r1 = flag da usina gratis
     loadn r2, #0
     cmp r1, r2
-    jeq Preco_conta
-    loadn r0, #0
-    jmp Preco_fim
+    jeq Preco_conta             ; ja usou, preco normal
+    loadn r0, #0                ; primeira usina, preco zero
+    jmp Preco_fim               ; vai ao fim
 Preco_conta:
-    loadn r1, #aumento
-    add r1, r1, r0
-    loadi r1, r1
-    loadn r2, #qtd
-    add r2, r2, r0
-    loadi r2, r2
+    loadn r1, #aumento          ; base do aumento por tipo
+    add r1, r1, r0              ; endereco do aumento
+    loadi r1, r1                ; r1 = aumento
+    loadn r2, #qtd              ; base das quantidades
+    add r2, r2, r0              ; endereco da quantidade
+    loadi r2, r2                ; r2 = quantos existem
     mul r1, r1, r2              ; aumento * quantidade
-    loadn r2, #custo
-    add r2, r2, r0
-    loadi r0, r2
+    loadn r2, #custo            ; base dos custos
+    add r2, r2, r0              ; endereco do custo
+    loadi r0, r2                ; r0 = preco inicial
     call SomaSat                ; + preco inicial
 Preco_fim:
-    pop r2
+    pop r2                      ; restaura registradores
     pop r1
     rts
 
@@ -1820,51 +1820,51 @@ Preco_fim:
 ; vermelho quando nao da para construir (falta dinheiro ou a usina grande
 ; ainda esta travada).
 DesenhaRoleta:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
     push r4
-    load r0, ferr
-    loadn r1, #13
-    mul r1, r0, r1
-    loadn r2, #nomes
-    add r1, r1, r2
-    loadn r0, #132
+    load r0, ferr               ; r0 = acao escolhida
+    loadn r1, #13               ; 13 caracteres por nome
+    mul r1, r0, r1              ; deslocamento do nome
+    loadn r2, #nomes            ; base dos nomes
+    add r1, r1, r2              ; r1 = endereco do nome
+    loadn r0, #132              ; posicao do nome na tela
     loadn r2, #2816             ; amarelo
-    call ImprimeStr
+    call ImprimeStr             ; imprime o nome
 
     load r0, ferr               ; r0 = tipo da acao = ferr + 1 (demolir = 0)
     inc r0
-    loadn r1, #6
+    loadn r1, #6                ; passou da ultima ferramenta
     cmp r0, r1
-    jne DesenhaRoleta_preco
-    loadn r0, #0
+    jne DesenhaRoleta_preco     ; senao mantem o tipo
+    loadn r0, #0                ; volta para demolir
 DesenhaRoleta_preco:
-    push r0
-    call Preco
+    push r0                     ; guarda o tipo
+    call Preco                  ; r0 = preco do tipo
     mov r4, r0                  ; r4 = preco atual
-    pop r0
+    pop r0                      ; recupera o tipo
 DesenhaRoleta_cor:
     loadn r3, #0                ; cor: branco, ou vermelho se nao da
-    load r1, dinheiro
-    cmp r1, r4
+    load r1, dinheiro           ; r1 = dinheiro
+    cmp r1, r4                  ; dinheiro contra o preco
     jle DesenhaRoleta_vermelho  ; falta dinheiro
-    loadn r1, #5
+    loadn r1, #5                ; tipo 5 = usina grande
     cmp r0, r1
-    jne DesenhaRoleta_imprime
+    jne DesenhaRoleta_imprime   ; outro tipo, libera
     load r1, popul              ; usina grande travada antes de 20 mil
-    loadn r2, #2000
+    loadn r2, #2000             ; limite de populacao
     cmp r1, r2
-    jeg DesenhaRoleta_imprime
+    jeg DesenhaRoleta_imprime   ; populacao suficiente, libera
 DesenhaRoleta_vermelho:
-    loadn r3, #2304
+    loadn r3, #2304             ; cor vermelha
 DesenhaRoleta_imprime:
-    mov r0, r4
-    loadn r1, #158
-    loadn r2, #5
-    call ImprimeNum
-    pop r4
+    mov r0, r4                  ; r0 = preco
+    loadn r1, #158              ; posicao do preco
+    loadn r2, #5                ; 5 digitos
+    call ImprimeNum             ; imprime o preco
+    pop r4                      ; restaura registradores
     pop r3
     pop r2
     pop r1
@@ -1873,28 +1873,28 @@ DesenhaRoleta_imprime:
 
 ; DesenhaSetas: setas brancas da roleta (colunas 11 e 24 da linha 3)
 DesenhaSetas:
-    push r0
+    push r0                     ; salva registradores
     push r1
-    load r0, iconeSeta_esq
-    loadn r1, #131
-    outchar r0, r1
-    load r0, iconeSeta_dir
-    loadn r1, #144
-    outchar r0, r1
-    pop r1
+    load r0, iconeSeta_esq      ; r0 = icone da seta esquerda
+    loadn r1, #131              ; coluna 11 da linha 3
+    outchar r0, r1              ; desenha a seta
+    load r0, iconeSeta_dir      ; r0 = icone da seta direita
+    loadn r1, #144              ; coluna 24 da linha 3
+    outchar r0, r1              ; desenha a seta
+    pop r1                      ; restaura registradores
     pop r0
     rts
 
 ; ApagaSeta: r0 = posicao da seta que some; AnimaSeta a traz de volta
 ApagaSeta:
-    push r0
+    push r0                     ; salva registradores
     push r1
     call DesenhaSetas           ; a outra seta pode estar apagada ainda
-    loadn r1, #32
-    outchar r1, r0
-    load r0, voltasSeta
-    store setaVoltas, r0
-    pop r1
+    loadn r1, #32               ; caractere espaco
+    outchar r1, r0              ; apaga a seta
+    load r0, voltasSeta         ; r0 = voltas da animacao
+    store setaVoltas, r0        ; inicia o contador de retorno
+    pop r1                      ; restaura registradores
     pop r0
     rts
 
@@ -1903,22 +1903,22 @@ ApagaSeta:
 ; ----------------------------------------------------------------------------
 ; ImprimeStr: r0 = posicao, r1 = texto (termina em '\0'), r2 = cor
 ImprimeStr:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r3
     push r4
-    loadn r3, #0
+    loadn r3, #0                ; r3 = terminador da string
 ImprimeStr_loop:
-    loadi r4, r1
+    loadi r4, r1                ; le o proximo caractere
     cmp r4, r3
-    jeq ImprimeStr_fim
-    add r4, r4, r2
-    outchar r4, r0
-    inc r0
-    inc r1
-    jmp ImprimeStr_loop
+    jeq ImprimeStr_fim          ; terminador, acabou
+    add r4, r4, r2              ; soma a cor
+    outchar r4, r0              ; desenha na tela
+    inc r0                      ; proxima posicao
+    inc r1                      ; proximo caractere
+    jmp ImprimeStr_loop         ; repete
 ImprimeStr_fim:
-    pop r4
+    pop r4                      ; restaura registradores
     pop r3
     pop r1
     pop r0
@@ -1927,25 +1927,25 @@ ImprimeStr_fim:
 ; ImprimeNum: r0 = valor, r1 = posicao do ULTIMO digito, r2 = digitos,
 ; r3 = cor. Completa com zeros a esquerda.
 ImprimeNum:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r4
     push r5
-    loadn r4, #10
+    loadn r4, #10               ; base decimal
 ImprimeNum_loop:
-    mod r5, r0, r4
-    div r0, r0, r4
-    push r4
-    loadn r4, #'0'
-    add r5, r5, r4
-    pop r4
-    add r5, r5, r3
-    outchar r5, r1
-    dec r1
-    dec r2
-    jnz ImprimeNum_loop
-    pop r5
+    mod r5, r0, r4              ; digito atual
+    div r0, r0, r4              ; descarta o digito
+    push r4                     ; guarda a base
+    loadn r4, #'0'              ; codigo do caractere zero
+    add r5, r5, r4              ; digito vira caractere
+    pop r4                      ; recupera a base
+    add r5, r5, r3              ; soma a cor
+    outchar r5, r1              ; escreve o digito
+    dec r1                      ; vai para o digito da esquerda
+    dec r2                      ; um digito a menos
+    jnz ImprimeNum_loop         ; repete ate completar os digitos
+    pop r5                      ; restaura registradores
     pop r4
     pop r2
     pop r1
@@ -1955,74 +1955,74 @@ ImprimeNum_loop:
 ; ImprimeNum0: valor em dezenas: imprime r0 com 5 digitos terminando em r1
 ; e um '0' depois (r3 = cor)
 ImprimeNum0:
-    push r1
+    push r1                     ; salva registradores
     push r2
     push r4
-    loadn r2, #5
-    call ImprimeNum
-    inc r1
-    loadn r4, #'0'
-    add r4, r4, r3
-    outchar r4, r1
-    pop r4
+    loadn r2, #5                ; 5 digitos
+    call ImprimeNum             ; imprime o valor
+    inc r1                      ; posicao logo apos o ultimo digito
+    loadn r4, #'0'              ; caractere zero
+    add r4, r4, r3              ; soma a cor
+    outchar r4, r1              ; escreve o zero final
+    pop r4                      ; restaura registradores
     pop r2
     pop r1
     rts
 
 ; ApagaTela: 1200 espacos
 ApagaTela:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
-    loadn r0, #0
-    loadn r1, #1200
-    loadn r2, #32
+    loadn r0, #0                ; posicao inicial
+    loadn r1, #1200             ; total de posicoes da tela
+    loadn r2, #32               ; codigo do espaco
 ApagaTela_loop:
-    outchar r2, r0
-    inc r0
+    outchar r2, r0              ; apaga a posicao
+    inc r0                      ; proxima posicao
     cmp r0, r1
-    jne ApagaTela_loop
-    pop r2
+    jne ApagaTela_loop          ; repete ate cobrir a tela
+    pop r2                      ; restaura registradores
     pop r1
     pop r0
     rts
 
 ; SomaSat: r0 = min(r0 + r1, 60000), para nao estourar 16 bits
 SomaSat:
-    push r2
-    loadn r2, #60000
-    sub r2, r2, r1
+    push r2                     ; salva r2
+    loadn r2, #60000            ; limite
+    sub r2, r2, r1              ; folga ate o limite
     cmp r0, r2
-    jgr SomaSat_cheio
-    add r0, r0, r1
-    pop r2
+    jgr SomaSat_cheio           ; passaria do limite
+    add r0, r0, r1              ; soma normal
+    pop r2                      ; restaura r2
     rts
 SomaSat_cheio:
-    loadn r0, #60000
-    pop r2
+    loadn r0, #60000            ; satura no limite
+    pop r2                      ; restaura r2
     rts
 
 ; Rand: r0 = numero sorteado de 0 a 255
 ;   gerador congruente: semente = (semente * 25173 + 13849) mod 65536;
 ;   usa os 8 bits de cima, que variam mais que os de baixo
 Rand:
-    push r1
-    load r0, semente
-    loadn r1, #25173
-    mul r0, r0, r1
-    loadn r1, #13849
-    add r0, r0, r1
-    loadn r1, #65535
-    and r0, r0, r1
-    store semente, r0
-    shiftr0 r0, #8
-    pop r1
+    push r1                     ; salva r1
+    load r0, semente            ; le a semente
+    loadn r1, #25173            ; multiplicador
+    mul r0, r0, r1              ; semente * multiplicador
+    loadn r1, #13849            ; incremento
+    add r0, r0, r1              ; soma o incremento
+    loadn r1, #65535            ; mascara de 16 bits
+    and r0, r0, r1              ; mod 65536
+    store semente, r0           ; guarda a nova semente
+    shiftr0 r0, #8              ; fica com os 8 bits de cima
+    pop r1                      ; restaura r1
     rts
 
 ; GeraTerreno: 6 manchas de terra de ate 3 x 3 blocos em lugares sorteados
 ; (o resto ja e' grama: NovoJogo zera o terreno)
 GeraTerreno:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
@@ -2034,69 +2034,69 @@ GeraTerreno:
     loadn r7, #6                ; r7 = manchas que faltam
 GeraTerreno_mancha:
     call Rand                   ; centro sorteado: r5 = linha, r6 = coluna
-    loadn r2, #13
-    mod r5, r0, r2
+    loadn r2, #13               ; 13 linhas possiveis
+    mod r5, r0, r2              ; linha sorteada
     call Rand
-    loadn r2, #20
-    mod r6, r0, r2
+    loadn r2, #20               ; 20 colunas possiveis
+    mod r6, r0, r2              ; coluna sorteada
     loadn r3, #0                ; r3 = dl (0 a 2: linha - 1 a linha + 1)
 GeraTerreno_dl:
     loadn r4, #0                ; r4 = dc
 GeraTerreno_dc:
     add r1, r5, r3              ; r1 = linha + dl (1 a 13 = dentro do mapa)
-    loadn r2, #0
+    loadn r2, #0                ; linha 0 e' borda
     cmp r1, r2
-    jeq GeraTerreno_pula
-    loadn r2, #14
+    jeq GeraTerreno_pula        ; fora do mapa, pula
+    loadn r2, #14               ; linha 14 e' borda
     cmp r1, r2
-    jeq GeraTerreno_pula
+    jeq GeraTerreno_pula        ; fora do mapa, pula
     add r2, r6, r4              ; r2 = coluna + dc (1 a 20 = dentro)
-    push r3
-    loadn r3, #0
+    push r3                     ; guarda dl
+    loadn r3, #0                ; coluna 0 e' borda
     cmp r2, r3
-    pop r3
-    jeq GeraTerreno_pula
-    push r3
-    loadn r3, #21
+    pop r3                      ; recupera dl
+    jeq GeraTerreno_pula        ; fora do mapa, pula
+    push r3                     ; guarda dl
+    loadn r3, #21               ; coluna 21 e' borda
     cmp r2, r3
-    pop r3
-    jeq GeraTerreno_pula
+    pop r3                      ; recupera dl
+    jeq GeraTerreno_pula        ; fora do mapa, pula
     dec r1                      ; r1 = bloco = (linha - 1) * 20 + (coluna - 1)
     dec r2
-    push r3
-    loadn r3, #20
-    mul r1, r1, r3
-    add r1, r1, r2
-    pop r3
+    push r3                     ; guarda dl
+    loadn r3, #20               ; 20 colunas por linha
+    mul r1, r1, r3              ; linha * 20
+    add r1, r1, r2              ; soma a coluna
+    pop r3                      ; recupera dl
     loadn r2, #1                ; o centro sempre vira terra, os vizinhos
     cmp r3, r2                  ; so com chance de 1/2
-    jne GeraTerreno_sorteia
-    cmp r4, r2
-    jeq GeraTerreno_terra
+    jne GeraTerreno_sorteia     ; nao e' linha central, vai sortear
+    cmp r4, r2                  ; dc tambem e' 1?
+    jeq GeraTerreno_terra       ; e' o centro, vira terra
 GeraTerreno_sorteia:
-    call Rand
+    call Rand                   ; sorteia
     loadn r2, #2
-    mod r0, r0, r2
+    mod r0, r0, r2              ; resultado 0 ou 1
     loadn r2, #0
     cmp r0, r2
-    jne GeraTerreno_pula
+    jne GeraTerreno_pula        ; sem terra aqui, pula
 GeraTerreno_terra:
-    loadn r2, #terreno
-    add r2, r2, r1
-    loadn r0, #1
-    storei r2, r0
+    loadn r2, #terreno          ; base do vetor terreno
+    add r2, r2, r1              ; endereco do bloco
+    loadn r0, #1                ; codigo da terra
+    storei r2, r0               ; marca o bloco como terra
 GeraTerreno_pula:
-    inc r4
-    loadn r2, #3
+    inc r4                      ; proxima coluna
+    loadn r2, #3                ; 3 colunas por linha
     cmp r4, r2
-    jne GeraTerreno_dc
-    inc r3
+    jne GeraTerreno_dc          ; repete as colunas
+    inc r3                      ; proxima linha
     cmp r3, r2
-    jne GeraTerreno_dl
-    dec r7
-    jnz GeraTerreno_mancha
+    jne GeraTerreno_dl          ; repete as linhas
+    dec r7                      ; uma mancha a menos
+    jnz GeraTerreno_mancha      ; proxima mancha
 
-    pop r7
+    pop r7                      ; restaura registradores
     pop r6
     pop r5
     pop r4
@@ -2111,44 +2111,44 @@ GeraTerreno_pula:
 ;   voltas (~0,5 s); apagado = impresso em preto. O tempo que o jogador demora
 ;   muda a semente do sorteio.
 EsperaEnter:
-    push r3
+    push r3                     ; salva registradores
     push r4
     push r5
     push r6
-    call ImprimeStr
+    call ImprimeStr             ; mostra o texto aceso
     loadn r4, #0                ; voltas desde a ultima troca
     loadn r5, #1                ; 1 = texto aceso
 EsperaEnter_loop:
-    load r3, semente
-    inc r3
-    store semente, r3
-    inchar r3
-    loadn r6, #13
+    load r3, semente            ; le a semente
+    inc r3                      ; avanca a semente
+    store semente, r3           ; guarda a semente
+    inchar r3                   ; le o teclado
+    loadn r6, #13               ; codigo do enter
     cmp r3, r6
-    jeq EsperaEnter_fim
-    call Espera
-    inc r4
-    load r6, voltasPisca
+    jeq EsperaEnter_fim         ; enter, sai
+    call Espera                 ; pausa curta
+    inc r4                      ; conta a volta
+    load r6, voltasPisca        ; voltas por troca
     cmp r4, r6
-    jne EsperaEnter_loop
-    loadn r4, #0
+    jne EsperaEnter_loop        ; ainda nao e' hora de trocar
+    loadn r4, #0                ; zera a contagem
     loadn r6, #1
-    xor r5, r5, r6
-    jz EsperaEnter_apaga
-    call ImprimeStr
-    jmp EsperaEnter_loop
+    xor r5, r5, r6              ; inverte aceso e apagado
+    jz EsperaEnter_apaga        ; ficou apagado
+    call ImprimeStr             ; mostra o texto aceso
+    jmp EsperaEnter_loop        ; volta ao laco
 EsperaEnter_apaga:
-    push r2
+    push r2                     ; guarda a cor
     loadn r2, #3840             ; preto
-    call ImprimeStr
-    pop r2
-    jmp EsperaEnter_loop
+    call ImprimeStr             ; apaga o texto
+    pop r2                      ; restaura a cor
+    jmp EsperaEnter_loop        ; volta ao laco
 EsperaEnter_fim:
-    push r0
-    loadn r0, #somEnter
-    call Som
-    pop r0
-    pop r6
+    push r0                     ; guarda a posicao
+    loadn r0, #somEnter         ; som de confirmacao
+    call Som                    ; toca o som
+    pop r0                      ; restaura a posicao
+    pop r6                      ; restaura registradores
     pop r5
     pop r4
     pop r3
@@ -2156,27 +2156,27 @@ EsperaEnter_fim:
 
 ; ImprimeTabela: r1 = tabela de textos (posicao, cor, texto)..., terminada
 ; por posicao 65535
-ImprimeTabela:
+ImprimeTabela:                  ; salva registradores
     push r0
     push r1
     push r2
     push r3
     push r4
-    mov r3, r1
-    loadn r4, #65535
+    mov r3, r1                  ; r3 = ponteiro na tabela
+    loadn r4, #65535            ; marca de fim da tabela
 ImprimeTabela_loop:
-    loadi r0, r3
+    loadi r0, r3                ; le a posicao
     cmp r0, r4
-    jeq ImprimeTabela_fim
-    inc r3
-    loadi r2, r3
-    inc r3
-    loadi r1, r3
-    inc r3
-    call ImprimeStr
-    jmp ImprimeTabela_loop
+    jeq ImprimeTabela_fim       ; fim da tabela
+    inc r3                      ; avanca para a cor
+    loadi r2, r3                ; le a cor
+    inc r3                      ; avanca para o texto
+    loadi r1, r3                ; le o endereco do texto
+    inc r3                      ; proxima entrada
+    call ImprimeStr             ; imprime o texto
+    jmp ImprimeTabela_loop      ; repete
 ImprimeTabela_fim:
-    pop r4
+    pop r4                      ; restaura registradores
     pop r3
     pop r2
     pop r1
@@ -2187,29 +2187,29 @@ ImprimeTabela_fim:
 ; esquerdo, r1 = os 4 caracteres (sup. esq., sup. dir., inf. esq., inf. dir.),
 ; r2 = cor
 DesenhaGlifo:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r3
-    loadi r3, r1
-    add r3, r3, r2
-    outchar r3, r0
-    inc r0
-    inc r1
-    loadi r3, r1
+    loadi r3, r1                ; le o caractere superior esquerdo
+    add r3, r3, r2              ; soma a cor
+    outchar r3, r0              ; desenha o caractere
+    inc r0                      ; coluna ao lado
+    inc r1                      ; proximo caractere
+    loadi r3, r1                ; le o caractere superior direito
     add r3, r3, r2
     outchar r3, r0
     loadn r3, #39               ; desce uma linha e volta uma coluna
-    add r0, r0, r3
-    inc r1
-    loadi r3, r1
+    add r0, r0, r3              ; vai para a linha de baixo
+    inc r1                      ; proximo caractere
+    loadi r3, r1                ; le o caractere inferior esquerdo
     add r3, r3, r2
     outchar r3, r0
-    inc r0
-    inc r1
-    loadi r3, r1
+    inc r0                      ; coluna ao lado
+    inc r1                      ; proximo caractere
+    loadi r3, r1                ; le o caractere inferior direito
     add r3, r3, r2
     outchar r3, r0
-    pop r3
+    pop r3                      ; restaura registradores
     pop r1
     pop r0
     rts
@@ -2218,30 +2218,30 @@ DesenhaGlifo:
 ;  Telas de inicio e de fim
 ; ----------------------------------------------------------------------------
 TelaInicio:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     ; 1a tela: titulo e historia
-    call ApagaTela
-    loadn r1, #tabTitulo
-    call ImprimeTabela
-    loadn r1, #glfTitulo
-    call DesenhaTabGlifos
-    loadn r0, #1047
-    loadn r1, #titEnter
-    loadn r2, #3328
-    call EsperaEnter
+    call ApagaTela              ; limpa a tela
+    loadn r1, #tabTitulo        ; tabela de textos do titulo
+    call ImprimeTabela          ; imprime os textos
+    loadn r1, #glfTitulo        ; tabela de glifos do titulo
+    call DesenhaTabGlifos       ; desenha os glifos
+    loadn r0, #1047             ; posicao do texto piscante
+    loadn r1, #titEnter         ; texto piscante
+    loadn r2, #3328             ; cor do texto
+    call EsperaEnter            ; espera o enter
     ; 2a tela: tutorial (legenda e controles)
-    call ApagaTela
-    loadn r1, #tabTutorial
-    call ImprimeTabela
-    loadn r1, #glfTutorial
-    call DesenhaTabGlifos
-    loadn r0, #1088
-    loadn r1, #tutEnter
-    loadn r2, #3328
-    call EsperaEnter
-    pop r2
+    call ApagaTela              ; limpa a tela
+    loadn r1, #tabTutorial      ; tabela de textos do tutorial
+    call ImprimeTabela          ; imprime os textos
+    loadn r1, #glfTutorial      ; tabela de glifos do tutorial
+    call DesenhaTabGlifos       ; desenha os glifos
+    loadn r0, #1088             ; posicao do texto piscante
+    loadn r1, #tutEnter         ; texto piscante
+    loadn r2, #3328             ; cor do texto
+    call EsperaEnter            ; espera o enter
+    pop r2                      ; restaura registradores
     pop r1
     pop r0
     rts
@@ -2249,28 +2249,28 @@ TelaInicio:
 ; DesenhaTabGlifos: r1 = tabela (posicao, deslocamento no vetor glifo, cor)...,
 ; terminada por posicao 65535
 DesenhaTabGlifos:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
     push r4
-    mov r3, r1
-    loadn r4, #65535
+    mov r3, r1                  ; r3 = ponteiro na tabela
+    loadn r4, #65535            ; marca de fim da tabela
 DesenhaTabGlifos_loop:
-    loadi r0, r3
+    loadi r0, r3                ; le a posicao
     cmp r0, r4
-    jeq DesenhaTabGlifos_fim
-    inc r3
-    loadi r1, r3
-    loadn r2, #glifo
-    add r1, r1, r2
-    inc r3
-    loadi r2, r3
-    inc r3
-    call DesenhaGlifo
-    jmp DesenhaTabGlifos_loop
+    jeq DesenhaTabGlifos_fim    ; fim da tabela
+    inc r3                      ; avanca para o deslocamento
+    loadi r1, r3                ; le o deslocamento no vetor
+    loadn r2, #glifo            ; base do vetor glifo
+    add r1, r1, r2              ; endereco dos 4 caracteres
+    inc r3                      ; avanca para a cor
+    loadi r2, r3                ; le a cor
+    inc r3                      ; proxima entrada
+    call DesenhaGlifo           ; desenha o glifo
+    jmp DesenhaTabGlifos_loop   ; repete
 DesenhaTabGlifos_fim:
-    pop r4
+    pop r4                      ; restaura registradores
     pop r3
     pop r2
     pop r1
@@ -2278,51 +2278,51 @@ DesenhaTabGlifos_fim:
     rts
 
 TelaFim:
-    push r0
+    push r0                     ; salva registradores
     push r1
     push r2
     push r3
-    call ApagaTela
-    load r0, resultado
-    loadn r1, #1
+    call ApagaTela              ; limpa a tela
+    load r0, resultado          ; le o resultado do jogo
+    loadn r1, #1                ; 1 = venceu
     cmp r0, r1
-    jne TelaFim_prazo
+    jne TelaFim_prazo           ; senao, fim de prazo
 
     loadn r2, #2816             ; venceu: "100 MIL HABITANTES / EM ddd DIAS"
-    loadn r0, #411
-    loadn r1, #fim1
-    call ImprimeStr
-    loadn r2, #0
-    loadn r0, #574
-    loadn r1, #fim2
-    call ImprimeStr
-    load r0, dia
-    loadn r1, #579
-    loadn r2, #3
-    loadn r3, #0
-    call ImprimeNum
-    jmp TelaFim_enter
+    loadn r0, #411              ; posicao da 1a linha
+    loadn r1, #fim1             ; texto da vitoria
+    call ImprimeStr             ; imprime a 1a linha
+    loadn r2, #0                ; cor branca
+    loadn r0, #574              ; posicao da 2a linha
+    loadn r1, #fim2             ; texto da 2a linha
+    call ImprimeStr             ; imprime a 2a linha
+    load r0, dia                ; le os dias usados
+    loadn r1, #579              ; posicao do ultimo digito
+    loadn r2, #3                ; 3 digitos
+    loadn r3, #0                ; cor branca
+    call ImprimeNum             ; imprime os dias
+    jmp TelaFim_enter           ; vai para o enter
 
 TelaFim_prazo:
     loadn r2, #2304             ; prazo: "SEU MANDATO ACABOU / DIA 999 COM ... HABITANTES"
-    loadn r0, #411
-    loadn r1, #fimP1
-    call ImprimeStr
-    loadn r2, #0
-    loadn r0, #565
-    loadn r1, #fimP2
-    call ImprimeStr
-    load r0, popul
-    loadn r1, #581
-    loadn r3, #0
-    call ImprimeNum0
+    loadn r0, #411              ; posicao da 1a linha
+    loadn r1, #fimP1            ; texto do fim de prazo
+    call ImprimeStr             ; imprime a 1a linha
+    loadn r2, #0                ; cor branca
+    loadn r0, #565              ; posicao da 2a linha
+    loadn r1, #fimP2            ; texto da 2a linha
+    call ImprimeStr             ; imprime a 2a linha
+    load r0, popul              ; le a populacao final
+    loadn r1, #581              ; posicao do ultimo digito
+    loadn r3, #0                ; cor branca
+    call ImprimeNum0            ; imprime a populacao
 
 TelaFim_enter:
-    loadn r2, #3328
-    loadn r0, #845
-    loadn r1, #fim3
-    call EsperaEnter
-    pop r3
+    loadn r2, #3328             ; cor do texto
+    loadn r0, #845              ; posicao do texto
+    loadn r1, #fim3             ; texto do enter
+    call EsperaEnter            ; espera o enter
+    pop r3                      ; restaura registradores
     pop r2
     pop r1
     pop r0
